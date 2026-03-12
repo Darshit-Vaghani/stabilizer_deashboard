@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+    <title>GELCO Electronics · Servo stabilizer dashboard</title>
+    <!-- Google Font & Font Awesome -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        :root {
+            --bg-soft: #eef5fb;
+            --panel: #ffffff;
+            --ink: #10253d;
+            --ink-muted: #5d7692;
+            --accent: #0f4c81;
+            --accent-2: #1f8aa8;
+            --good: #1f8b4c;
+            --warn: #b67b11;
+            --danger: #b53e38;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        body {
+            background: var(--bg-soft);
+            background-image: radial-gradient(circle at 10% 20%, rgba(220, 240, 255, 0.7) 0%, transparent 30%),
+                              radial-gradient(circle at 90% 70%, rgba(200, 230, 250, 0.5) 0%, transparent 35%);
+            min-height: 100vh;
+            padding: 24px 16px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            color: var(--ink);
+        }
+
+        .dashboard {
+            max-width: 1400px;
+            width: 100%;
+        }
+
+        /* HEADER with company & dongle */
+        .header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 28px;
+        }
+        .brand h1 {
+            font-size: 1.9rem;
+            font-weight: 700;
+            background: linear-gradient(145deg, #00337C, #130f40);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: -0.02em;
+            font-family: 'Outfit', sans-serif;
+        }
+        .brand span {
+            font-size: 1rem;
+            font-weight: 400;
+            color: #2c3e50;
+            background: #e9edf4;
+            padding: 6px 14px;
+            border-radius: 40px;
+            display: inline-block;
+            margin-top: 6px;
+        }
+        .dongle-badge {
+            background: rgba(255,255,255,0.7);
+            backdrop-filter: blur(4px);
+            padding: 8px 20px;
+            border-radius: 60px;
+            font-weight: 500;
+            color: #0b2b4f;
+            border: 1px solid rgba(0,51,102,0.15);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.02);
+            font-size: 0.95rem;
+        }
+        .dongle-badge i {
+            color: #2a5c9a;
+            margin-right: 8px;
+            font-size: 1.1rem;
+        }
+
+        .top-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 8px 0 20px 0;
+            flex-wrap: wrap;
+        }
+        .action-btn {
+            border: 1px solid rgba(0, 66, 120, 0.18);
+            background: #fff;
+            color: var(--ink);
+            border-radius: 14px;
+            padding: 10px 14px;
+            font-size: 0.92rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s ease;
+        }
+        .action-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 10px 20px -10px rgba(8, 48, 84, 0.5);
+        }
+        .action-btn.primary {
+            background: linear-gradient(135deg, var(--accent), var(--accent-2));
+            color: #fff;
+            border-color: transparent;
+        }
+        .action-btn.warn {
+            background: #fff4f3;
+            border-color: #f0ccca;
+            color: #8c2f2a;
+        }
+        .session-state {
+            margin-left: auto;
+            background: #edf8ef;
+            color: #1f7c45;
+            border: 1px solid #cbead7;
+            border-radius: 999px;
+            padding: 8px 12px;
+            font-size: 0.86rem;
+            font-weight: 600;
+        }
+        .session-state.offline {
+            background: #fbefef;
+            color: #9d3d38;
+            border-color: #f0d0ce;
+        }
+
+        /* search */
+        .search-wrapper {
+            margin: 20px 0 28px 0;
+            display: flex;
+            justify-content: center;
+        }
+        .search-box {
+            background: white;
+            border-radius: 56px;
+            padding: 6px 6px 6px 24px;
+            box-shadow: 0 15px 30px -10px rgba(0,40,80,0.15);
+            display: flex;
+            align-items: center;
+            width: min(100%, 480px);
+            border: 1px solid rgba(0,60,130,0.08);
+            transition: all 0.2s;
+        }
+        .search-box:focus-within {
+            box-shadow: 0 18px 35px -8px rgba(0,90,170,0.25);
+            border-color: #4a80d0;
+        }
+        .search-box i {
+            color: #7f8c9a;
+            font-size: 1.1rem;
+        }
+        .search-box input {
+            border: none;
+            outline: none;
+            background: transparent;
+            padding: 14px 16px;
+            font-size: 1rem;
+            width: 1px;
+            flex: 1;
+            font-weight: 400;
+            color: #1a2634;
+        }
+        .search-box input::placeholder {
+            color: #9aa9b9;
+            font-weight: 300;
+        }
+        .search-box button {
+            background: #0a2647;
+            border: none;
+            color: white;
+            padding: 10px 28px;
+            border-radius: 40px;
+            font-weight: 500;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: 0.15s;
+            white-space: nowrap;
+            border: 1px solid #1e3a6b;
+        }
+        .search-box button:hover {
+            background: #13345e;
+        }
+
+        /* stabilizer cards grid (overview) */
+        .section-label {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            margin: 16px 0 18px 0;
+        }
+        .section-label h2 {
+            font-weight: 600;
+            font-size: 1.5rem;
+            color: #162b42;
+            letter-spacing: -0.3px;
+            font-family: 'Outfit', sans-serif;
+        }
+        .section-label span {
+            background: #d9e4f0;
+            padding: 5px 14px;
+            border-radius: 30px;
+            font-size: 0.9rem;
+            color: #1e3b5c;
+        }
+        .stabilizer-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 18px;
+            margin-bottom: 30px;
+        }
+        .stabi-card {
+            background: rgba(255, 255, 255, 0.75);
+            backdrop-filter: blur(2px);
+            background: #ffffff;
+            border-radius: 28px;
+            padding: 20px 16px 16px 16px;
+            box-shadow: 0 12px 24px -12px rgba(0,32,64,0.12);
+            border: 1px solid rgba(0,70,120,0.08);
+            transition: all 0.2s ease;
+            cursor: pointer;
+            position: relative;
+            border: 2px solid transparent;
+        }
+        .stabi-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 22px 35px -14px #1e3f6f33;
+            background: white;
+        }
+        .stabi-card.active {
+            border-color: #1f5f9e;
+            background: #ffffff;
+            box-shadow: 0 20px 30px -10px #1034563d;
+        }
+        .stabi-model {
+            font-weight: 700;
+            font-size: 1.2rem;
+            color: #0c2d4f;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 8px;
+        }
+        .stabi-model i {
+            color: #2f6eb0;
+            font-size: 1rem;
+        }
+        .stabi-location {
+            color: #446688;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            background: #eef3f9;
+            padding: 5px 12px;
+            border-radius: 40px;
+            width: fit-content;
+            margin: 10px 0 14px 0;
+        }
+        .stabi-mini-stats {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            color: #2b4058;
+            border-top: 1px dashed #cbd6e4;
+            padding-top: 14px;
+        }
+        .stabi-mini-stats div {
+            display: flex;
+            flex-direction: column;
+        }
+        .stat-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            color: #6d8bb0;
+        }
+        .stat-value {
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+
+        /* detailed dashboard panel */
+        .detail-panel {
+            background: #ffffffdd;
+            backdrop-filter: blur(10px);
+            background: white;
+            border-radius: 38px;
+            padding: 26px 26px 32px 26px;
+            margin-top: 22px;
+            box-shadow: 0 30px 45px -20px #12325630;
+            border: 1px solid rgba(0,77,153,0.1);
+        }
+        .detail-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 24px;
+        }
+        .detail-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .detail-title h2 {
+            font-size: 2rem;
+            font-weight: 600;
+            color: #082338;
+            font-family: 'Outfit', sans-serif;
+        }
+        .location-tag {
+            background: #e1ecfe;
+            padding: 8px 22px;
+            border-radius: 60px;
+            color: #104079;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .dongle-ref {
+            background: #f0f5fb;
+            border-radius: 40px;
+            padding: 8px 22px;
+            color: #1a4b75;
+            font-weight: 500;
+            font-size: 0.95rem;
+        }
+        .param-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 18px;
+            margin: 18px 0 8px 0;
+        }
+        .param-item {
+            background: #f9fcff;
+            border-radius: 28px;
+            padding: 20px 16px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            border: 1px solid #e3ebf5;
+            transition: all 0.15s;
+            box-shadow: 0 4px 10px rgba(0,20,40,0.02);
+        }
+        .param-item:hover {
+            background: white;
+            border-color: #b6d2ed;
+        }
+        .param-icon {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, #ddebff, #ffffff);
+            border-radius: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            color: #1d5499;
+            box-shadow: 0 5px 12px #a0bbd8a0;
+        }
+        .param-info {
+            display: flex;
+            flex-direction: column;
+        }
+        .param-label {
+            font-size: 0.85rem;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            color: #6985a8;
+        }
+        .param-value {
+            font-size: 1.7rem;
+            font-weight: 700;
+            color: #0b263f;
+            line-height: 1.2;
+        }
+        .param-unit {
+            font-size: 0.9rem;
+            color: #6a7f9b;
+            margin-left: 4px;
+            font-weight: 400;
+        }
+        .field-location-row {
+            grid-column: 1 / -1;
+            background: #ecf3fb;
+            border-radius: 20px;
+            padding: 16px 24px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            color: #153e65;
+            font-weight: 500;
+            border: 1px solid #c2d7f0;
+        }
+        .field-location-row i {
+            font-size: 1.5rem;
+            color: #1d4e89;
+        }
+
+        .analysis-controls {
+            margin-top: 20px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+            padding: 14px;
+            border: 1px solid #d8e6f4;
+            border-radius: 16px;
+            background: #f8fbff;
+        }
+        .analysis-controls label {
+            font-size: 0.88rem;
+            color: var(--ink-muted);
+            font-weight: 600;
+        }
+        .analysis-controls select,
+        .analysis-controls button {
+            border: 1px solid #c9daee;
+            border-radius: 12px;
+            background: #fff;
+            padding: 8px 10px;
+            font-size: 0.9rem;
+            color: var(--ink);
+        }
+        .analysis-controls button {
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .analysis-grid {
+            margin-top: 14px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 12px;
+        }
+        .analysis-card {
+            border-radius: 16px;
+            border: 1px solid #dce8f5;
+            background: #ffffff;
+            padding: 14px;
+        }
+        .analysis-title {
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #6883a0;
+            margin-bottom: 8px;
+            font-weight: 700;
+        }
+        .analysis-value {
+            font-size: 1.4rem;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 700;
+            color: #0d2b47;
+        }
+        .analysis-value.good { color: var(--good); }
+        .analysis-value.warn { color: var(--warn); }
+        .analysis-value.danger { color: var(--danger); }
+
+        .risk-note {
+            margin-top: 12px;
+            font-size: 0.92rem;
+            color: #284968;
+            background: #eef6ff;
+            border: 1px solid #d3e6fa;
+            border-radius: 14px;
+            padding: 12px;
+        }
+
+        /* empty state */
+        .no-result {
+            background: white;
+            border-radius: 50px;
+            padding: 40px;
+            text-align: center;
+            color: #617e9c;
+            font-size: 1.2rem;
+            border: 2px dashed #bacfeb;
+        }
+
+        /* responsive touches */
+        @media (max-width: 600px) {
+            .brand h1 { font-size: 1.5rem; }
+            .dongle-badge { width: 100%; margin-top: 12px; text-align: center; }
+            .search-box { flex-wrap: wrap; background: transparent; box-shadow: none; padding: 0; }
+            .search-box input { background: white; border-radius: 60px; margin-bottom: 8px; border: 1px solid #b3ceec; }
+            .search-box button { width: 100%; }
+            .top-actions { gap: 8px; }
+            .session-state { margin-left: 0; width: 100%; text-align: center; }
+            .detail-title h2 { font-size: 1.6rem; }
+            .param-item { padding: 16px; }
+            .param-value { font-size: 1.4rem; }
+        }
+
+        /* subtle animation */
+        .stabi-card, .param-item {
+            transition: all 0.25s cubic-bezier(0.2, 0, 0, 1);
+        }
+        .footer-note {
+            margin-top: 26px;
+            text-align: center;
+            color: #40668a;
+            font-size: 0.9rem;
+            opacity: 0.7;
+        }
+    </style>
+</head>
+<body>
+<div class="dashboard">
+    <!-- HEADER -->
+    <div class="header">
+        <div class="brand">
+            <h1>GELCO Electronics ⚡</h1>
+            <span><i class="fa-solid fa-microchip"></i> servo voltage stabilizers</span>
+        </div>
+        <div class="dongle-badge">
+            <i class="fa-solid fa-wave-square"></i> universal dongle · same for all units
+        </div>
+    </div>
+
+    <div class="top-actions">
+        <button id="addDeviceBtn" class="action-btn primary"><i class="fa-solid fa-plus"></i> add new device</button>
+        <button id="analysisRefreshBtn" class="action-btn"><i class="fa-solid fa-chart-line"></i> refresh analysis</button>
+        <button id="logoutBtn" class="action-btn warn"><i class="fa-solid fa-right-from-bracket"></i> log out</button>
+        <span id="sessionState" class="session-state"><i class="fa-solid fa-circle-check"></i> active session</span>
+    </div>
+
+    <!-- SEARCH -->
+    <div class="search-wrapper">
+        <div class="search-box">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="text" id="searchInput" placeholder="Search by model or field location...">
+            <button id="searchBtn"><i class="fa-regular fa-compass"></i> filter</button>
+        </div>
+    </div>
+
+    <!-- STABILIZER LIST (dynamic) -->
+    <div class="section-label">
+        <h2><i class="fa-regular fa-building" style="margin-right: 8px;"></i> connected stabilizers</h2>
+        <span id="unitCount">6 units</span>
+    </div>
+    <div class="stabilizer-grid" id="stabilizerGrid"></div>
+
+    <!-- DETAIL DASHBOARD (for selected) -->
+    <div id="detailPanel" class="detail-panel">
+        <!-- filled by js -->
+    </div>
+    <div class="footer-note">
+        <i class="fa-regular fa-bell"></i> real‑time parameters · GELCO universal telemetry
+    </div>
+</div>
+
+<script>
+    (function() {
+        // ---------- MOCK DATASET : servo stabilizers ----------
+        let stabilizers = [
+            { id: 's1', model: 'GELCO Pro 15kVA', location: 'Main Server Room', inputV: 227, outputV: 230, targetV: 230, outputCurrent: 42.5, earthV: 0.13, contactorV: 229.8, motorCurrent: 2.3 },
+            { id: 's2', model: 'GELCO Industrial 30kVA', location: 'Factory Floor West', inputV: 398, outputV: 415, targetV: 415, outputCurrent: 71.2, earthV: 0.27, contactorV: 414, motorCurrent: 3.9 },
+            { id: 's3', model: 'GELCO Compact 8kVA', location: 'Warehouse B', inputV: 218, outputV: 230, targetV: 230, outputCurrent: 28.0, earthV: 0.09, contactorV: 229, motorCurrent: 1.5 },
+            { id: 's4', model: 'GELCO Med 12kVA', location: 'Hospital Wing', inputV: 224, outputV: 230, targetV: 230, outputCurrent: 38.7, earthV: 0.05, contactorV: 230, motorCurrent: 1.9 },
+            { id: 's5', model: 'GELCO Data 20kVA', location: 'Data Center East', inputV: 402, outputV: 415, targetV: 415, outputCurrent: 52.3, earthV: 0.18, contactorV: 414.5, motorCurrent: 2.8 },
+            { id: 's6', model: 'GELCO Pro 25kVA', location: 'Workshop South', inputV: 362, outputV: 380, targetV: 380, outputCurrent: 60.1, earthV: 0.21, contactorV: 379.5, motorCurrent: 3.2 },
+            { id: 's7', model: 'GELCO Solar 10kVA', location: 'Solar Shed', inputV: 212, outputV: 230, targetV: 230, outputCurrent: 35.4, earthV: 0.33, contactorV: 229, motorCurrent: 1.7 },
+            { id: 's8', model: 'GELCO Industrial 45kVA', location: 'Factory Floor East', inputV: 405, outputV: 415, targetV: 415, outputCurrent: 95.5, earthV: 0.42, contactorV: 415, motorCurrent: 5.1 },
+        ];
+
+        // add field location explicitly (we have location)
+        let activeStabilizerId = 's1'; // default first
+
+        // ---------- DOM elements ----------
+        const gridEl = document.getElementById('stabilizerGrid');
+        const detailPanel = document.getElementById('detailPanel');
+        const searchInput = document.getElementById('searchInput');
+        const searchBtn = document.getElementById('searchBtn');
+        const unitCountSpan = document.getElementById('unitCount');
+        const addDeviceBtn = document.getElementById('addDeviceBtn');
+        const logoutBtn = document.getElementById('logoutBtn');
+        const sessionState = document.getElementById('sessionState');
+        const analysisRefreshBtn = document.getElementById('analysisRefreshBtn');
+
+        function clamp(value, min, max) {
+            return Math.max(min, Math.min(value, max));
+        }
+
+        function buildAnalysis(st, mode) {
+            const drift = Math.abs(st.targetV - st.outputV);
+            const regulationQuality = clamp(100 - (drift * 14), 0, 100);
+            const earthingQuality = clamp(100 - (st.earthV * 140), 0, 100);
+            const motorStress = clamp(100 - ((st.motorCurrent / 6) * 100), 0, 100);
+
+            const modeOffset = mode === '24h' ? -2 : mode === '7d' ? -5 : 0;
+            const healthScore = clamp(Math.round((regulationQuality * 0.45) + (earthingQuality * 0.25) + (motorStress * 0.30) + modeOffset), 0, 100);
+
+            const efficiency = clamp((st.outputV / Math.max(st.inputV, 1)) * 100, 0, 120);
+            const utilization = clamp((st.outputCurrent / 100) * 100, 0, 100);
+
+            let healthClass = 'good';
+            let risk = 'Low';
+            if (healthScore < 55 || st.earthV > 0.35) {
+                healthClass = 'danger';
+                risk = 'High';
+            } else if (healthScore < 75 || st.earthV > 0.2) {
+                healthClass = 'warn';
+                risk = 'Moderate';
+            }
+
+            const recommendation = risk === 'High'
+                ? 'Immediate technician check recommended. Inspect grounding and motor load balance.'
+                : risk === 'Moderate'
+                    ? 'Schedule preventive maintenance within this week to avoid instability events.'
+                    : 'Operating in healthy range. Continue routine monitoring and monthly calibration.';
+
+            return {
+                healthScore,
+                healthClass,
+                efficiency,
+                utilization,
+                drift,
+                risk,
+                recommendation
+            };
+        }
+
+        // helper: filter by search term (model or location)
+        function filterStabilizers(term) {
+            if (!term.trim()) return stabilizers;
+            const lower = term.toLowerCase();
+            return stabilizers.filter(s => 
+                s.model.toLowerCase().includes(lower) || 
+                s.location.toLowerCase().includes(lower)
+            );
+        }
+
+        // render grid based on filtered list
+        function renderGrid(filtered) {
+            if (filtered.length === 0) {
+                gridEl.innerHTML = `<div class="no-result"><i class="fa-regular fa-face-frown"></i> no matching stabilizer found</div>`;
+                unitCountSpan.innerText = '0 units';
+                // if active not in filtered, clear detail or show fallback
+                if (!filtered.find(s => s.id === activeStabilizerId)) {
+                    if (filtered.length > 0) {
+                        activeStabilizerId = filtered[0].id;
+                    } else {
+                        // hide detail panel? we will show empty friendly notice inside detail later
+                        activeStabilizerId = null;
+                    }
+                }
+                return;
+            }
+            unitCountSpan.innerText = filtered.length + ' unit' + (filtered.length > 1 ? 's' : '');
+            let htmlStr = '';
+            filtered.forEach(s => {
+                const activeClass = (s.id === activeStabilizerId) ? 'active' : '';
+                htmlStr += `
+                    <div class="stabi-card ${activeClass}" data-id="${s.id}">
+                        <div class="stabi-model"><i class="fa-solid fa-cube"></i> ${s.model}</div>
+                        <div class="stabi-location"><i class="fa-solid fa-location-dot"></i> ${s.location}</div>
+                        <div class="stabi-mini-stats">
+                            <div><span class="stat-label">in</span><span class="stat-value">${s.inputV}V</span></div>
+                            <div><span class="stat-label">out</span><span class="stat-value">${s.outputV}V</span></div>
+                            <div><span class="stat-label">load</span><span class="stat-value">${s.outputCurrent}A</span></div>
+                        </div>
+                    </div>
+                `;
+            });
+            gridEl.innerHTML = htmlStr;
+
+            // attach click listeners to cards
+            document.querySelectorAll('.stabi-card').forEach(card => {
+                card.addEventListener('click', (e) => {
+                    const id = card.dataset.id;
+                    if (id) {
+                        setActiveStabilizer(id, filtered);  // filtered list context
+                    }
+                });
+            });
+        }
+
+        // set active & update detail, keep filter list
+        function setActiveStabilizer(id, filteredList = stabilizers) {
+            if (!id) return;
+            activeStabilizerId = id;
+            // re-render grid with active highlight (use current filter)
+            const term = searchInput.value;
+            const currentFiltered = filterStabilizers(term);
+            renderGrid(currentFiltered);   // this will keep active class
+            updateDetailPanel(id, stabilizers); // use full list to get data (safe)
+        }
+
+        // update detail panel for given id
+        function updateDetailPanel(id, fullList) {
+            const st = fullList.find(s => s.id === id);
+            if (!st) {
+                detailPanel.innerHTML = `<div class="no-result" style="margin:0;">⬇️ select a stabilizer from above</div>`;
+                return;
+            }
+
+            const selectedMode = detailPanel.dataset.analysisMode || 'live';
+            const analysis = buildAnalysis(st, selectedMode);
+
+            // build detailed parameter tiles
+            detailPanel.innerHTML = `
+                <div class="detail-header">
+                    <div class="detail-title">
+                        <h2><i class="fa-solid fa-gauge-high" style="color:#1d4e89;"></i> ${st.model}</h2>
+                        <span class="location-tag"><i class="fa-regular fa-compass"></i> ${st.location}</span>
+                    </div>
+                    <div class="dongle-ref"><i class="fa-solid fa-sim-card"></i> dongle: GELCO‑UNIVERSAL / 1.2.4</div>
+                </div>
+                <div class="param-grid">
+                    <div class="param-item"><div class="param-icon"><i class="fa-solid fa-bolt"></i></div><div class="param-info"><span class="param-label">input volt</span><span class="param-value">${st.inputV}<span class="param-unit">V</span></span></div></div>
+                    <div class="param-item"><div class="param-icon"><i class="fa-solid fa-plug"></i></div><div class="param-info"><span class="param-label">output volt</span><span class="param-value">${st.outputV}<span class="param-unit">V</span></span></div></div>
+                    <div class="param-item"><div class="param-icon"><i class="fa-solid fa-bullseye"></i></div><div class="param-info"><span class="param-label">target volt</span><span class="param-value">${st.targetV}<span class="param-unit">V</span></span></div></div>
+                    <div class="param-item"><div class="param-icon"><i class="fa-solid fa-wave-square"></i></div><div class="param-info"><span class="param-label">output current</span><span class="param-value">${st.outputCurrent}<span class="param-unit">A</span></span></div></div>
+                    <div class="param-item"><div class="param-icon"><i class="fa-solid fa-leaf"></i></div><div class="param-info"><span class="param-label">earth volt</span><span class="param-value">${st.earthV.toFixed(2)}<span class="param-unit">V</span></span></div></div>
+                    <div class="param-item"><div class="param-icon"><i class="fa-solid fa-toggle-on"></i></div><div class="param-info"><span class="param-label">contactor volt</span><span class="param-value">${st.contactorV}<span class="param-unit">V</span></span></div></div>
+                    <div class="param-item"><div class="param-icon"><i class="fa-solid fa-motor"></i></div><div class="param-info"><span class="param-label">motor current</span><span class="param-value">${st.motorCurrent}<span class="param-unit">A</span></span></div></div>
+                </div>
+                <!-- extra row for field location (already in header, but explicit as required) -->
+                <div class="field-location-row"><i class="fa-solid fa-map-pin"></i> <strong>field location:</strong> ${st.location} &nbsp; | &nbsp; <i class="fa-regular fa-clock"></i> updated just now</div>
+
+                <div class="analysis-controls">
+                    <label for="analysisMode"><i class="fa-solid fa-sliders"></i> analysis mode</label>
+                    <select id="analysisMode">
+                        <option value="live" ${selectedMode === 'live' ? 'selected' : ''}>live telemetry</option>
+                        <option value="24h" ${selectedMode === '24h' ? 'selected' : ''}>last 24 hours</option>
+                        <option value="7d" ${selectedMode === '7d' ? 'selected' : ''}>last 7 days</option>
+                    </select>
+                    <button id="runAnalysisBtn"><i class="fa-solid fa-magnifying-glass-chart"></i> run analysis</button>
+                </div>
+
+                <div class="analysis-grid">
+                    <div class="analysis-card">
+                        <div class="analysis-title">health score</div>
+                        <div class="analysis-value ${analysis.healthClass}">${analysis.healthScore}/100</div>
+                    </div>
+                    <div class="analysis-card">
+                        <div class="analysis-title">efficiency</div>
+                        <div class="analysis-value">${analysis.efficiency.toFixed(1)}%</div>
+                    </div>
+                    <div class="analysis-card">
+                        <div class="analysis-title">load utilization</div>
+                        <div class="analysis-value">${analysis.utilization.toFixed(1)}%</div>
+                    </div>
+                    <div class="analysis-card">
+                        <div class="analysis-title">voltage drift</div>
+                        <div class="analysis-value">${analysis.drift.toFixed(1)}V</div>
+                    </div>
+                    <div class="analysis-card">
+                        <div class="analysis-title">risk level</div>
+                        <div class="analysis-value ${analysis.healthClass}">${analysis.risk}</div>
+                    </div>
+                </div>
+
+                <div class="risk-note"><i class="fa-regular fa-lightbulb"></i> ${analysis.recommendation}</div>
+            `;
+
+            const analysisModeSelect = document.getElementById('analysisMode');
+            const runAnalysisBtn = document.getElementById('runAnalysisBtn');
+            if (analysisModeSelect) {
+                analysisModeSelect.addEventListener('change', () => {
+                    detailPanel.dataset.analysisMode = analysisModeSelect.value;
+                    updateDetailPanel(st.id, stabilizers);
+                });
+            }
+            if (runAnalysisBtn) {
+                runAnalysisBtn.addEventListener('click', () => {
+                    const currentMode = analysisModeSelect ? analysisModeSelect.value : 'live';
+                    detailPanel.dataset.analysisMode = currentMode;
+                    updateDetailPanel(st.id, stabilizers);
+                });
+            }
+        }
+
+        // initialize with all data, active first
+        function initDashboard() {
+            const all = stabilizers;
+            activeStabilizerId = all[0].id;
+            renderGrid(all);
+            updateDetailPanel(activeStabilizerId, all);
+        }
+
+        // search handler
+        function applySearch() {
+            const term = searchInput.value;
+            const filtered = filterStabilizers(term);
+            if (filtered.length === 0) {
+                renderGrid(filtered);
+                detailPanel.innerHTML = `<div class="no-result" style="margin:0;"><i class="fa-regular fa-circle-question"></i> no stabilizer matches — try another keyword</div>`;
+                activeStabilizerId = null;
+                unitCountSpan.innerText = '0 units';
+            } else {
+                // if active is null or not in filtered, set to first
+                if (!activeStabilizerId || !filtered.find(s => s.id === activeStabilizerId)) {
+                    activeStabilizerId = filtered[0].id;
+                }
+                renderGrid(filtered);
+                updateDetailPanel(activeStabilizerId, stabilizers); // full list for data
+            }
+        }
+
+        searchBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            applySearch();
+        });
+        searchInput.addEventListener('keyup', (e) => {
+            if (e.key === 'Enter') applySearch();
+        });
+
+        // also realtime filter as you type? debounce for better ux
+        searchInput.addEventListener('input', () => {
+            // simple debounce
+            clearTimeout(window.searchDebounce);
+            window.searchDebounce = setTimeout(() => {
+                applySearch();
+            }, 300);
+        });
+
+        addDeviceBtn.addEventListener('click', () => {
+            const model = window.prompt('New device model name (example: GELCO Ultra 18kVA)');
+            if (!model || !model.trim()) return;
+
+            const location = window.prompt('Field location for this device');
+            if (!location || !location.trim()) return;
+
+            const targetRaw = window.prompt('Target voltage (V)', '230');
+            const target = Number(targetRaw);
+            if (!Number.isFinite(target) || target <= 0) {
+                window.alert('Please enter a valid target voltage.');
+                return;
+            }
+
+            const id = 's' + (Date.now());
+            const inputV = Math.round(target - 8 + (Math.random() * 16));
+            const outputV = Math.round(target - 2 + (Math.random() * 4));
+            const outputCurrent = Number((18 + Math.random() * 82).toFixed(1));
+            const earthV = Number((0.04 + Math.random() * 0.25).toFixed(2));
+            const contactorV = Number((outputV - 0.6 + Math.random() * 1.2).toFixed(1));
+            const motorCurrent = Number((1.2 + Math.random() * 3.8).toFixed(1));
+
+            stabilizers.unshift({
+                id,
+                model: model.trim(),
+                location: location.trim(),
+                inputV,
+                outputV,
+                targetV: target,
+                outputCurrent,
+                earthV,
+                contactorV,
+                motorCurrent
+            });
+
+            activeStabilizerId = id;
+            searchInput.value = '';
+            applySearch();
+        });
+
+        logoutBtn.addEventListener('click', () => {
+            const ok = window.confirm('Do you want to log out of this dashboard session?');
+            if (!ok) return;
+
+            sessionState.classList.add('offline');
+            sessionState.innerHTML = '<i class="fa-solid fa-circle-xmark"></i> logged out';
+            searchInput.disabled = true;
+            searchBtn.disabled = true;
+            addDeviceBtn.disabled = true;
+            analysisRefreshBtn.disabled = true;
+            logoutBtn.disabled = true;
+            logoutBtn.innerHTML = '<i class="fa-solid fa-lock"></i> session closed';
+            detailPanel.innerHTML = '<div class="no-result" style="margin:0;"><i class="fa-solid fa-lock"></i> You are logged out. Refresh page to login again.</div>';
+        });
+
+        analysisRefreshBtn.addEventListener('click', () => {
+            if (!activeStabilizerId) return;
+            updateDetailPanel(activeStabilizerId, stabilizers);
+        });
+
+        // start
+        initDashboard();
+
+        // extra: ensure that when clicking card, the detail updates (already inside renderGrid click)
+    })();
+</script>
+</body>
+</html>
